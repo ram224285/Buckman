@@ -1,0 +1,324 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .root { padding: 1.5rem 0; }
+  .header { margin-bottom: 1.5rem; }
+  .header h2 { font-size: 18px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+  .header p { font-size: 13px; color: var(--color-text-secondary); }
+  .tabs { display: flex; gap: 6px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .tab { font-size: 12px; font-weight: 500; padding: 6px 14px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-secondary); cursor: pointer; transition: all .15s; }
+  .tab.active { background: var(--color-background-info); color: var(--color-text-info); border-color: transparent; }
+  .tab:hover:not(.active) { background: var(--color-background-secondary); color: var(--color-text-primary); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .agent-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 1rem; }
+  .agent-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .agent-card:hover { border-color: var(--color-border-primary); }
+  .agent-card.selected { border-color: var(--color-border-info); border-width: 1.5px; }
+  .agent-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; font-size: 16px; }
+  .agent-card h3 { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 3px; }
+  .agent-card p { font-size: 11px; color: var(--color-text-secondary); line-height: 1.5; }
+  .badge { display: inline-block; font-size: 10px; font-weight: 500; padding: 2px 8px; border-radius: 999px; margin-top: 8px; }
+  .badge-active { background: var(--color-background-success); color: var(--color-text-success); }
+  .badge-beta { background: var(--color-background-warning); color: var(--color-text-warning); }
+  .detail-box { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; min-height: 90px; }
+  .detail-box h4 { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 8px; }
+  .detail-box ul { list-style: none; }
+  .detail-box li { font-size: 12px; color: var(--color-text-secondary); padding: 3px 0; display: flex; align-items: flex-start; gap: 6px; line-height: 1.5; }
+  .detail-box li::before { content: "→"; color: var(--color-text-tertiary); flex-shrink: 0; margin-top: 1px; }
+  .sim-area { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; }
+  .sim-header { background: var(--color-background-secondary); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .sim-header span { font-size: 12px; font-weight: 500; color: var(--color-text-secondary); }
+  .sim-body { padding: 14px; min-height: 220px; }
+  .log-line { font-size: 12px; padding: 5px 0; border-bottom: 0.5px solid var(--color-border-tertiary); display: flex; align-items: baseline; gap: 8px; color: var(--color-text-primary); line-height: 1.5; }
+  .log-line:last-child { border-bottom: none; }
+  .log-time { font-size: 10px; color: var(--color-text-tertiary); flex-shrink: 0; font-family: var(--font-mono); }
+  .log-tag { font-size: 10px; font-weight: 500; padding: 1px 6px; border-radius: 4px; flex-shrink: 0; }
+  .tag-research { background: var(--color-background-info); color: var(--color-text-info); }
+  .tag-content { background: var(--color-background-success); color: var(--color-text-success); }
+  .tag-crm { background: var(--color-background-warning); color: var(--color-text-warning); }
+  .tag-social { background: var(--color-background-danger); color: var(--color-text-danger); }
+  .tag-report { background: #EEEDFE; color: #534AB7; }
+  .tag-event { background: #E1F5EE; color: #0F6E56; }
+  .run-btn { font-size: 12px; font-weight: 500; padding: 5px 14px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-primary); cursor: pointer; display: flex; align-items: center; gap: 5px; }
+  .run-btn:hover { background: var(--color-background-secondary); }
+  .run-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--color-background-success); flex-shrink: 0; }
+  .pulse.running { animation: pulse-anim .9s ease-in-out infinite; }
+  @keyframes pulse-anim { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 1.25rem; }
+  .kpi-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px 14px; }
+  .kpi-card .label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 4px; }
+  .kpi-card .value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); line-height: 1; }
+  .kpi-card .delta { font-size: 11px; margin-top: 3px; }
+  .delta-up { color: var(--color-text-success); }
+  .delta-down { color: var(--color-text-danger); }
+  .chart-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .chart-bar-label { font-size: 11px; color: var(--color-text-secondary); width: 90px; flex-shrink: 0; text-align: right; }
+  .chart-bar-track { flex: 1; height: 10px; background: var(--color-background-secondary); border-radius: 5px; overflow: hidden; }
+  .chart-bar-fill { height: 100%; border-radius: 5px; transition: width .8s cubic-bezier(.4,0,.2,1); }
+  .bar-blue { background: #378ADD; }
+  .bar-teal { background: #1D9E75; }
+  .bar-amber { background: #BA7517; }
+  .bar-coral { background: #D85A30; }
+  .chart-bar-val { font-size: 11px; color: var(--color-text-primary); font-weight: 500; width: 36px; flex-shrink: 0; }
+  .flow-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .flow-node { background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 8px 12px; font-size: 12px; font-weight: 500; color: var(--color-text-primary); white-space: nowrap; }
+  .flow-arrow { font-size: 14px; color: var(--color-text-tertiary); flex-shrink: 0; }
+  .flow-note { font-size: 11px; color: var(--color-text-secondary); }
+  .section-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin: 1rem 0 8px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 500px) { .kpi-grid { grid-template-columns: repeat(2,1fr); } .two-col { grid-template-columns: 1fr; } }
+</style>
+
+<div class="root">
+  <div class="header">
+    <h2>Buckman — AI agent marketing system</h2>
+    <p>Interactive model: how AI agents would run Buckman's digital marketing operations end-to-end</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('agents')">Agents</button>
+    <button class="tab" onclick="switchTab('simulate')">Live simulation</button>
+    <button class="tab" onclick="switchTab('dashboard')">KPI dashboard</button>
+    <button class="tab" onclick="switchTab('flows')">Workflow flows</button>
+  </div>
+
+  <!-- AGENTS TAB -->
+  <div id="tab-agents" class="panel active">
+    <div class="agent-grid" id="agent-grid">
+      <div class="agent-card" onclick="selectAgent(0)">
+        <div class="agent-icon" style="background:#E6F1FB"><i class="ti ti-telescope" style="color:#185FA5;font-size:18px" aria-hidden="true"></i></div>
+        <h3>Research agent</h3>
+        <p>Monitors competitors, industry news, and market signals across Buckman's sectors 24/7.</p>
+        <span class="badge badge-active">Active</span>
+      </div>
+      <div class="agent-card" onclick="selectAgent(1)">
+        <div class="agent-icon" style="background:#EAF3DE"><i class="ti ti-writing" style="color:#3B6D11;font-size:18px" aria-hidden="true"></i></div>
+        <h3>Content agent</h3>
+        <p>Drafts blog posts, white papers, and social content aligned to Buckman's thought leadership tone.</p>
+        <span class="badge badge-active">Active</span>
+      </div>
+      <div class="agent-card" onclick="selectAgent(2)">
+        <div class="agent-icon" style="background:#FAEEDA"><i class="ti ti-users" style="color:#854F0B;font-size:18px" aria-hidden="true"></i></div>
+        <h3>CRM & lead agent</h3>
+        <p>Scores leads from webinars and web, enriches CRM records, and triggers sales handover sequences.</p>
+        <span class="badge badge-active">Active</span>
+      </div>
+      <div class="agent-card" onclick="selectAgent(3)">
+        <div class="agent-icon" style="background:#FAECE7"><i class="ti ti-brand-linkedin" style="color:#993C1D;font-size:18px" aria-hidden="true"></i></div>
+        <h3>Social media agent</h3>
+        <p>Manages LinkedIn, Twitter/X, and Instagram with scheduled posts and real-time engagement monitoring.</p>
+        <span class="badge badge-active">Active</span>
+      </div>
+      <div class="agent-card" onclick="selectAgent(4)">
+        <div class="agent-icon" style="background:#EEEDFE"><i class="ti ti-chart-bar" style="color:#534AB7;font-size:18px" aria-hidden="true"></i></div>
+        <h3>Analytics agent</h3>
+        <p>Builds dashboards, tracks KPIs, surfaces anomalies, and auto-generates weekly performance briefs.</p>
+        <span class="badge badge-beta">Beta</span>
+      </div>
+      <div class="agent-card" onclick="selectAgent(5)">
+        <div class="agent-icon" style="background:#E1F5EE"><i class="ti ti-calendar-event" style="color:#0F6E56;font-size:18px" aria-hidden="true"></i></div>
+        <h3>Webinar & event agent</h3>
+        <p>Handles registration pages, reminder sequences, live Q&A moderation prompts, and post-event nurture.</p>
+        <span class="badge badge-beta">Beta</span>
+      </div>
+    </div>
+    <div class="detail-box" id="agent-detail">
+      <h4>Select an agent to see its task breakdown</h4>
+      <ul><li>Click any card above to explore how that agent operates within Buckman's marketing stack.</li></ul>
+    </div>
+  </div>
+
+  <!-- SIMULATE TAB -->
+  <div id="tab-simulate" class="panel">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <select id="scenario-select" style="font-size:12px;padding:6px 10px;flex:1;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary)">
+        <option value="webinar">New webinar published on Ackumen platform</option>
+        <option value="competitor">Competitor launches new water treatment product</option>
+        <option value="lead">High-intent lead submits contact form</option>
+        <option value="social">Industry conference trending on LinkedIn</option>
+      </select>
+      <button class="run-btn" id="run-btn" onclick="runSim()">
+        <i class="ti ti-player-play" style="font-size:14px" aria-hidden="true"></i> Run
+      </button>
+    </div>
+    <div class="sim-area">
+      <div class="sim-header">
+        <span>Agent activity log</span>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="pulse" id="pulse-dot"></div>
+          <span id="sim-status" style="font-size:11px;color:var(--color-text-tertiary)">Idle</span>
+        </div>
+      </div>
+      <div class="sim-body" id="log-body">
+        <p style="font-size:12px;color:var(--color-text-tertiary);padding:12px 0">Select a scenario and press Run to watch the agents collaborate in real-time.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD TAB -->
+  <div id="tab-dashboard" class="panel">
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="label">Website sessions</div><div class="value" id="kv1">0</div><div class="delta delta-up" id="kd1"></div></div>
+      <div class="kpi-card"><div class="label">Leads generated</div><div class="value" id="kv2">0</div><div class="delta delta-up" id="kd2"></div></div>
+      <div class="kpi-card"><div class="label">Content pieces</div><div class="value" id="kv3">0</div><div class="delta delta-up" id="kd3"></div></div>
+      <div class="kpi-card"><div class="label">Social reach</div><div class="value" id="kv4">0</div><div class="delta delta-up" id="kd4"></div></div>
+    </div>
+    <p class="section-title">Agent output by channel (last 30 days)</p>
+    <div id="bar-chart" style="margin-bottom:1.25rem">
+      <div class="chart-bar-row"><div class="chart-bar-label">LinkedIn posts</div><div class="chart-bar-track"><div class="chart-bar-fill bar-blue" id="b1" style="width:0%"></div></div><div class="chart-bar-val" id="bv1">0</div></div>
+      <div class="chart-bar-row"><div class="chart-bar-label">Blog articles</div><div class="chart-bar-track"><div class="chart-bar-fill bar-teal" id="b2" style="width:0%"></div></div><div class="chart-bar-val" id="bv2">0</div></div>
+      <div class="chart-bar-row"><div class="chart-bar-label">Webinar leads</div><div class="chart-bar-track"><div class="chart-bar-fill bar-amber" id="b3" style="width:0%"></div></div><div class="chart-bar-val" id="bv3">0</div></div>
+      <div class="chart-bar-row"><div class="chart-bar-label">CRM enrichments</div><div class="chart-bar-track"><div class="chart-bar-fill bar-coral" id="b4" style="width:0%"></div></div><div class="chart-bar-val" id="bv4">0</div></div>
+      <div class="chart-bar-row"><div class="chart-bar-label">Research briefs</div><div class="chart-bar-track"><div class="chart-bar-fill bar-blue" id="b5" style="width:0%"></div></div><div class="chart-bar-val" id="bv5">0</div></div>
+    </div>
+  </div>
+
+  <!-- FLOWS TAB -->
+  <div id="tab-flows" class="panel">
+    <div class="two-col">
+      <div>
+        <p class="section-title">Webinar → lead → sales handover</p>
+        <div class="flow-row"><div class="flow-node">Webinar published</div><div class="flow-arrow">→</div><div class="flow-note">Event agent triggers</div></div>
+        <div class="flow-row"><div class="flow-node">Registration page</div><div class="flow-arrow">→</div><div class="flow-note">Auto-generated + SEO'd</div></div>
+        <div class="flow-row"><div class="flow-node">Reminder emails</div><div class="flow-arrow">→</div><div class="flow-note">D-7, D-1, D-0</div></div>
+        <div class="flow-row"><div class="flow-node">Attendee capture</div><div class="flow-arrow">→</div><div class="flow-note">CRM agent scores</div></div>
+        <div class="flow-row"><div class="flow-node">Lead scored</div><div class="flow-arrow">→</div><div class="flow-note">Hot leads → sales alert</div></div>
+        <div class="flow-row"><div class="flow-node">Post-event nurture</div><div class="flow-arrow">→</div><div class="flow-note">3-touch sequence</div></div>
+      </div>
+      <div>
+        <p class="section-title">Competitor signal → response</p>
+        <div class="flow-row"><div class="flow-node">Signal detected</div><div class="flow-arrow">→</div><div class="flow-note">Research agent scans</div></div>
+        <div class="flow-row"><div class="flow-node">Brief generated</div><div class="flow-arrow">→</div><div class="flow-note">Summary + positioning gap</div></div>
+        <div class="flow-row"><div class="flow-node">Content drafted</div><div class="flow-arrow">→</div><div class="flow-note">Blog + LinkedIn angle</div></div>
+        <div class="flow-row"><div class="flow-node">Human review</div><div class="flow-arrow">→</div><div class="flow-note">Marketer approves</div></div>
+        <div class="flow-row"><div class="flow-node">Published</div><div class="flow-arrow">→</div><div class="flow-note">Social + web in sync</div></div>
+      </div>
+    </div>
+    <p class="section-title" style="margin-top:1.25rem">Tools & integrations mapped to agents</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">
+      <div class="detail-box" style="padding:10px 12px"><h4>Research agent</h4><ul><li>Perplexity / web search</li><li>Google Alerts RSS</li><li>Industry news APIs</li></ul></div>
+      <div class="detail-box" style="padding:10px 12px"><h4>Content agent</h4><ul><li>Claude API (this model)</li><li>WordPress REST API</li><li>Grammarly API</li></ul></div>
+      <div class="detail-box" style="padding:10px 12px"><h4>CRM & lead agent</h4><ul><li>HubSpot / Salesforce</li><li>Clearbit enrichment</li><li>Email automation</li></ul></div>
+      <div class="detail-box" style="padding:10px 12px"><h4>Social agent</h4><ul><li>LinkedIn API</li><li>Buffer / Hootsuite</li><li>Sprinklr analytics</li></ul></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const agentDetails = [
+  { title: "Research agent tasks", items: ["Scans 40+ sources daily: trade press, LinkedIn, competitor sites, patent filings", "Tags signals by Buckman industry vertical (pulp & paper, water treatment, oil & gas)", "Generates a weekly competitive landscape brief, delivered to Slack/email", "Flags urgent positioning threats within 2 hours of detection", "Feeds insights directly to content agent to inform editorial calendar"] },
+  { title: "Content agent tasks", items: ["Drafts blog posts and white papers in Buckman's expert tone (sustainability-forward, chemistry-grounded)", "Adapts content across formats: long-form article → LinkedIn post → email snippet", "Maintains a 4-week forward content calendar synced with commercial priorities", "Suggests SEO keywords and meta-descriptions for each piece", "Flags pieces for human expert review before publishing"] },
+  { title: "CRM & lead agent tasks", items: ["Scores every inbound lead 0–100 using fit (industry, company size) + intent (page depth, resource downloads)", "Enriches CRM with firmographics via Clearbit or Apollo.io automatically", "Triggers a personalised 3-email nurture sequence for each lead tier", "Alerts sales rep via Slack/Teams within 15 min for hot leads (score ≥ 80)", "Closes the loop: logs all engagement back into CRM for attribution reporting"] },
+  { title: "Social media agent tasks", items: ["Publishes 3–5x per week on LinkedIn, Twitter/X, Instagram on an adaptive calendar", "Monitors brand mentions and competitor activity in real-time", "Drafts reply suggestions for comments needing human response", "A/B tests post formats (video thumbnails, carousels, plain text) and reports winners", "Aligns social campaigns to Buckman product launches, webinars, and sustainability milestones"] },
+  { title: "Analytics agent tasks", items: ["Builds a live dashboard: website, social, email, and event data in one view", "Auto-generates a Monday morning performance brief with week-over-week deltas", "Surfaces anomalies (traffic spike, conversion drop) and suggests root causes", "Attributes leads to specific content pieces and channels for ROI reporting", "Produces quarterly board-ready summaries with narrative commentary"] },
+  { title: "Webinar & event agent tasks", items: ["Creates and publishes registration landing pages optimised for conversion", "Sends reminder sequences: T-7 days, T-1 day, T-1 hour, post-event replay link", "Monitors registrant engagement and pre-qualifies attendees for sales team", "Captures Q&A questions in real-time and surfaces top themes for follow-up content", "Triggers personalised post-event nurture based on attendee watch-time and behaviour"] }
+];
+
+function selectAgent(i) {
+  document.querySelectorAll('.agent-card').forEach((c,j) => c.classList.toggle('selected', j===i));
+  const d = agentDetails[i];
+  const ul = d.items.map(x=>`<li>${x}</li>`).join('');
+  document.getElementById('agent-detail').innerHTML = `<h4>${d.title}</h4><ul>${ul}</ul>`;
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'dashboard') animateDashboard();
+}
+
+const scenarios = {
+  webinar: [
+    { t: '00:00', tag: 'event', msg: 'Webinar detected: "Ackumen™ Cooling Tower Optimisation" — publication confirmed on buckman.com' },
+    { t: '00:03', tag: 'content', msg: 'Content agent drafts registration landing page copy with SEO meta-description and CTA' },
+    { t: '00:08', tag: 'social', msg: 'Social agent schedules LinkedIn announcement post + email teaser to 1,240 subscribers' },
+    { t: '00:14', tag: 'event', msg: 'Reminder sequence created: D-7 / D-1 / D-0 emails queued in HubSpot workflow' },
+    { t: '00:21', tag: 'crm', msg: '34 early registrants enriched via Clearbit — 9 flagged as high-fit industrial prospects' },
+    { t: '00:29', tag: 'crm', msg: 'Sales alert sent to 3 reps via Slack: accounts matched to open pipeline opportunities' },
+    { t: '00:35', tag: 'report', msg: 'Analytics agent logs event milestone — projected 120 registrations in 7-day window' }
+  ],
+  competitor: [
+    { t: '00:00', tag: 'research', msg: 'Research agent detects: Veolia launches "AquaPure Pro" for industrial water treatment market' },
+    { t: '00:05', tag: 'research', msg: 'Competitive brief generated: feature gap analysis vs Buckman Ackumen platform — 3 differentiators identified' },
+    { t: '00:11', tag: 'content', msg: 'Content agent drafts thought leadership post: "Why real-time data + chemistry expertise beats a software-only approach"' },
+    { t: '00:18', tag: 'content', msg: 'White paper outline created: "Total cost of water treatment — a 5-year comparison framework"' },
+    { t: '00:24', tag: 'social', msg: 'Social agent queues counter-positioning LinkedIn post for Monday 09:00 — peak B2B engagement window' },
+    { t: '00:31', tag: 'report', msg: 'Analytics agent benchmarks Buckman share-of-voice pre/post response — baseline captured for tracking' }
+  ],
+  lead: [
+    { t: '00:00', tag: 'crm', msg: 'New form submission: "Rafael Costa, Process Engineer, Suzano Pulp & Paper, Brazil"' },
+    { t: '00:02', tag: 'crm', msg: 'CRM agent enriches record — company size: 18,000 employees, Buckman ICP match score: 91/100' },
+    { t: '00:04', tag: 'crm', msg: 'Behaviour scoring: viewed Ackumen page 4×, downloaded enzyme whitepaper, 3 blog visits this week' },
+    { t: '00:05', tag: 'crm', msg: 'Lead score: 87 — HOT. Slack alert dispatched to Latin America sales rep within 43 seconds' },
+    { t: '00:07', tag: 'content', msg: 'Personalised email drafted: references Suzano's sustainability goals + Buckman pulp & paper case study' },
+    { t: '00:09', tag: 'report', msg: 'Attribution logged: lead sourced via Google → Ackumen product page → webinar replay → contact form' }
+  ],
+  social: [
+    { t: '00:00', tag: 'research', msg: 'Research agent detects #AWT2026 trending — Association of Water Technologies annual conference in Las Vegas' },
+    { t: '00:04', tag: 'social', msg: 'Social agent drafts 3 LinkedIn post variants tied to conference themes: sustainability, digitisation, water scarcity' },
+    { t: '00:10', tag: 'content', msg: 'Content agent creates short-form insights piece: "3 water treatment trends from AWT 2026 you need to know"' },
+    { t: '00:16', tag: 'social', msg: 'Posts scheduled across LinkedIn + Twitter/X over 48-hour conference window for maximum share-of-conversation' },
+    { t: '00:22', tag: 'social', msg: 'Real-time monitoring active — 2 brand mentions detected, reply drafts suggested for human review' },
+    { t: '00:28', tag: 'report', msg: 'Analytics agent: Buckman reach up 34% vs baseline — conference hashtag impressions: 12,800' }
+  ]
+};
+
+let simRunning = false;
+async function runSim() {
+  if (simRunning) return;
+  simRunning = true;
+  const btn = document.getElementById('run-btn');
+  const body = document.getElementById('log-body');
+  const dot = document.getElementById('pulse-dot');
+  const status = document.getElementById('sim-status');
+  btn.disabled = true;
+  dot.classList.add('running');
+  status.textContent = 'Running…';
+  body.innerHTML = '';
+  const key = document.getElementById('scenario-select').value;
+  const lines = scenarios[key];
+  for (const l of lines) {
+    await new Promise(r => setTimeout(r, 900 + Math.random()*400));
+    const div = document.createElement('div');
+    div.className = 'log-line';
+    div.innerHTML = `<span class="log-time">${l.t}</span><span class="log-tag tag-${l.tag}">${l.tag}</span><span>${l.msg}</span>`;
+    body.appendChild(div);
+    body.scrollTop = body.scrollHeight;
+  }
+  dot.classList.remove('running');
+  status.textContent = 'Complete';
+  btn.disabled = false;
+  simRunning = false;
+}
+
+function animateDashboard() {
+  const targets = [
+    { id: 'kv1', val: '14.2K', raw: 14200 },
+    { id: 'kv2', val: '312', raw: 312 },
+    { id: 'kv3', val: '48', raw: 48 },
+    { id: 'kv4', val: '89K', raw: 89000 }
+  ];
+  const deltas = ['↑ 18% vs prev month', '↑ 27% vs prev month', '↑ 12 pieces', '↑ 22% reach'];
+  targets.forEach((t,i) => {
+    setTimeout(()=>{ document.getElementById(t.id).textContent = t.val; document.getElementById('kd'+(i+1)).textContent = deltas[i]; }, i*150);
+  });
+  const bars = [
+    { id:'b1', w:72, val:'36', vid:'bv1' },
+    { id:'b2', w:52, val:'26', vid:'bv2' },
+    { id:'b3', w:86, val:'143', vid:'bv3' },
+    { id:'b4', w:94, val:'248', vid:'bv4' },
+    { id:'b5', w:44, val:'11', vid:'bv5' }
+  ];
+  bars.forEach((b,i)=>{
+    setTimeout(()=>{
+      document.getElementById(b.id).style.width = b.w+'%';
+      document.getElementById(b.vid).textContent = b.val;
+    }, 200 + i*100);
+  });
+}
+</script>
